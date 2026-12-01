@@ -2,7 +2,7 @@
 source: tests/tui.rs
 expression: mask(&s)
 ---
- Overview  Profiles  Items  Review  Discover                       colctl [VERSION]
+ Overview  Profiles  Items  Agents  Review  Discover               colctl [VERSION]
 ────────────────────────────────────────────────────────────────────────────────
  ✓ All 2 profiles in sync · 0 sources · nothing held for review
 

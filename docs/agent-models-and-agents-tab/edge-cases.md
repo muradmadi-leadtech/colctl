@@ -17,8 +17,8 @@ _IDs are `ECH3-NN`._
 | ECH3-11 | Unusable profile | A profile whose folder is missing | Its column shows `—` and the header carries the profile's problem mark |
 | ECH3-12 | Unmanaged | An agent in a profile that isn't in ~/.colctl/agents | Not a row here (Items and `adopt` cover it) |
 | ECH3-13 | Unparsable source | `agents/<name>.md` without frontmatter | Row shown with model `?` and the parse error in the detail pane; cells from status as usual |
-| ECH3-14 | Many profiles | More profile columns than fit | Columns past the width are dropped from the right with a `+N more` header; the detail pane lists all |
-| ECH3-15 | Saved status | TUI opens on its saved status (AC9-11) | The tab renders from the saved snapshot; the model/effort come from the agent files, read when the tab is drawn |
+| ECH3-14 | Many profiles | More profile columns than fit | Columns past the width are dropped from the right with a `+N more` header (room for it is reserved); the detail pane lists all. The TUI's minimum window is 60×20 |
+| ECH3-15 | Saved status | TUI opens on its saved status (AC9-11) | The tab renders from the saved snapshot, which carries each agent's model, effort and exclusions (`Snapshot.agents`, `serde(default)`); Generate moved the file read into status so the tab stays a pure view |
 
 ## Constraints (not criteria)
 

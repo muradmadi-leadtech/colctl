@@ -6,7 +6,7 @@ use super::keys::Action;
 use super::theme::{Theme, Token, symbol};
 use super::view::{Body, pad};
 use crate::core::run::Job;
-use crate::core::status::{Attention, Profile, Snapshot, Tone};
+use crate::core::status::{AgentInfo, Attention, Profile, Snapshot, Tone};
 use crate::error::CliError;
 use crate::review::escape;
 use crate::ui::render::{cut, cut_alike, width};
@@ -18,7 +18,7 @@ pub fn body(m: &Model, t: Theme) -> Body {
         Tab::Overview => overview(m, t),
         Tab::Profiles => profiles(m, t),
         Tab::Items => items(m, t),
-        Tab::Agents => Body::default(),
+        Tab::Agents => agents(m, t),
         Tab::Review => review(m, t),
         Tab::Discover => discover(m, t),
     }
@@ -57,7 +57,7 @@ pub fn act(m: &mut Model, action: Action) -> Vec<Cmd> {
         (Tab::Discover, Action::Open) if m.discover_view == app::DiscoverView::Developers => {
             if let Some(d) = focused_developer(m) {
                 m.discover_view = app::DiscoverView::Plugins;
-                m.filters[4] = app::Input {
+                m.filters[Tab::Discover.index()] = app::Input {
                     text: d.name,
                     focused: false,
                 };
@@ -143,6 +143,18 @@ pub fn act(m: &mut Model, action: Action) -> Vec<Cmd> {
                 let (title, lines) = item_detail(m, &item);
                 m.overlay = Some(Overlay::Detail {
                     title,
+                    lines,
+                    scroll: 0,
+                    held: None,
+                });
+            }
+            Vec::new()
+        }
+        (Tab::Agents, Action::Open) => {
+            if let Some(a) = focused_agent(m) {
+                let lines = agent_detail(m, &a);
+                m.overlay = Some(Overlay::Detail {
+                    title: format!("agent {}", a.name),
                     lines,
                     scroll: 0,
                     held: None,
@@ -393,7 +405,7 @@ fn refresh(m: &mut Model, item: &ItemAcross) -> Vec<Cmd> {
 /// Ctrl-V in Discover: the next view, loading its list when it needs one (AC9-21).
 fn next_view(m: &mut Model) -> Vec<Cmd> {
     m.discover_view = m.discover_view.next();
-    m.filters[4] = app::Input::default();
+    m.filters[Tab::Discover.index()] = app::Input::default();
     *m.cursor_mut() = app::Cursor::default();
     match m.discover_view {
         app::DiscoverView::Marketplaces => vec![Cmd::Load(Load::Marketplaces)],
@@ -576,7 +588,7 @@ fn run_fix(m: &mut Model, fix: &str) -> Vec<Cmd> {
                 .ready()
                 .and_then(|h| h.iter().position(|h| h.name == *name))
             {
-                m.cursors[3].selected = i;
+                m.cursors[Tab::Review.index()].selected = i;
             }
             vec![Cmd::Load(Load::Review((*name).to_string()))]
         }
@@ -1135,6 +1147,272 @@ fn item_detail(m: &Model, a: &ItemAcross) -> (String, Vec<String>) {
     (title, lines)
 }
 
+// ── Agents (HIL fix cycle 20261201, ACH3-06 – 11) ──────────────────────────────────────────
+
+/// A cell is one of these words or a symbol, so it is never cut (ACH3-10).
+const CELL_W: usize = 8;
+
+/// The profiles that take agents (Claude and Codex kinds), in config order (ACH3-08).
+fn agent_profiles(s: &Snapshot) -> Vec<&Profile> {
+    s.profiles
+        .iter()
+        .filter(|p| p.kind != crate::config::Kind::Agents)
+        .collect()
+}
+
+/// The agents, by name, filtered by the Agents filter.
+fn agents_shown(m: &Model) -> Vec<AgentInfo> {
+    let Some(s) = m.snapshot.ready() else {
+        return Vec::new();
+    };
+    let f = m.filters[Tab::Agents.index()].text.to_lowercase();
+    let mut out: Vec<AgentInfo> = s
+        .agents
+        .iter()
+        .filter(|a| f.is_empty() || a.name.to_lowercase().contains(&f))
+        .cloned()
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
+fn focused_agent(m: &Model) -> Option<AgentInfo> {
+    agents_shown(m).get(m.cursor().selected).cloned()
+}
+
+/// What one profile says about one agent: the word, and its tone (`None` is muted).
+fn agent_cell(p: &Profile, a: &AgentInfo) -> (String, Option<Tone>) {
+    if !p.usable {
+        return ("—".into(), None);
+    }
+    if a.excluded_from.contains(&p.name) {
+        return ("excluded".into(), None);
+    }
+    match p
+        .items
+        .iter()
+        .find(|i| i.kind == "agent" && i.name == a.name)
+    {
+        Some(i) if i.state == "ok" => (symbol(i.tone).to_string(), Some(i.tone)),
+        Some(i) => (i.state.clone(), Some(i.tone)),
+        None => ("–".into(), None),
+    }
+}
+
+fn agent_model(a: &AgentInfo) -> String {
+    match (&a.error, &a.model) {
+        (Some(_), _) => "?".into(),
+        (None, Some(m)) => escape(m),
+        (None, None) => "session model".into(),
+    }
+}
+
+fn agents(m: &Model, t: Theme) -> Body {
+    let cols = usize::from(m.width.saturating_sub(4));
+    let Some(s) = m.snapshot.ready() else {
+        return Body {
+            header: not_ready(t, &m.snapshot),
+            ..Body::default()
+        };
+    };
+    let profiles = agent_profiles(s);
+    let shown = agents_shown(m);
+    let mut header = vec![Line::raw(format!(
+        "{} agent{} across {} profile{}",
+        s.agents.len(),
+        if s.agents.len() == 1 { "" } else { "s" },
+        profiles.len(),
+        if profiles.len() == 1 { "" } else { "s" }
+    ))];
+    let legend: Vec<String> = profiles
+        .iter()
+        .enumerate()
+        .map(|(i, p)| format!("{} {}", i + 1, escape(&p.name)))
+        .collect();
+    header.push(Line::styled(
+        cut(&legend.join(" · "), cols),
+        t.style(Token::Muted),
+    ));
+    header.push(Line::default());
+    if let Some(l) = filter_line(t, m, "agents") {
+        header.push(l);
+        header.push(Line::default());
+    }
+    let name_w = shown
+        .iter()
+        .map(|a| width(&escape(&a.name)))
+        .max()
+        .unwrap_or(0)
+        .max(4)
+        .min(cols / 3);
+    let effort_w = shown
+        .iter()
+        .filter_map(|a| a.effort.as_deref())
+        .map(|e| width(&escape(e)))
+        .max()
+        .unwrap_or(0)
+        .max(width("effort"));
+    let model_full = shown
+        .iter()
+        .map(|a| width(&agent_model(a)))
+        .max()
+        .unwrap_or(0)
+        .max(width("model"));
+    let model_min = model_full.min(13);
+    // Columns that don't fit are dropped from the right and counted (ECH3-14).
+    let fixed = name_w + 2 + model_min + 2 + effort_w;
+    let mut n = profiles.len();
+    // `  +N more` needs room of its own when a column is dropped.
+    let needs = |n: usize| fixed + n * (CELL_W + 2) + if n < profiles.len() { 9 } else { 0 };
+    while n > 0 && needs(n) > cols {
+        n -= 1;
+    }
+    let dropped = profiles.len() - n;
+    let model_w = cols
+        .saturating_sub(needs(n) - model_min)
+        .min(model_full)
+        .max(model_min);
+    if !shown.is_empty() {
+        let mut numbers: String = (1..=n)
+            .map(|i| format!("  {}", pad(&(i % 10).to_string(), CELL_W)))
+            .collect();
+        if dropped > 0 {
+            numbers.push_str(&format!("  +{dropped} more"));
+        }
+        header.push(Line::styled(
+            format!(
+                "  {}  {}  {}{}",
+                pad("name", name_w),
+                pad("model", model_w),
+                pad("effort", effort_w),
+                numbers
+            )
+            .trim_end()
+            .to_string(),
+            t.style(Token::Muted),
+        ));
+    }
+    let rows = shown
+        .iter()
+        .map(|a| {
+            let model = agent_model(a);
+            let model_token = if a.model.is_some() {
+                Token::Plain
+            } else {
+                Token::Muted
+            };
+            let mut spans = vec![
+                Span::styled(
+                    pad(&cut(&escape(&a.name), name_w), name_w),
+                    t.style(Token::Name),
+                ),
+                Span::raw("  "),
+                Span::styled(pad(&cut(&model, model_w), model_w), t.style(model_token)),
+                Span::raw("  "),
+                Span::raw(pad(&escape(a.effort.as_deref().unwrap_or("")), effort_w)),
+            ];
+            for p in profiles.iter().take(n) {
+                let (word, tone) = agent_cell(p, a);
+                spans.push(Span::raw("  "));
+                let style = match tone {
+                    Some(tone) => t.style(tone.into()),
+                    None => t.style(Token::Muted),
+                };
+                spans.push(Span::styled(pad(&word, CELL_W), style));
+            }
+            Line::from(spans)
+        })
+        .collect();
+    let empty = Some(if !m.filter().text.is_empty() {
+        Line::styled(
+            format!("No agents match \"{}\"", escape(&m.filter().text)),
+            t.style(Token::Muted),
+        )
+    } else {
+        Line::from(vec![
+            Span::raw("No agents yet. Add one with "),
+            Span::styled("colctl add agent <file>", t.style(Token::Accent)),
+        ])
+    });
+    Body {
+        header,
+        rows,
+        empty,
+        skip: Vec::new(),
+    }
+}
+
+/// One agent in full: what it is, what it runs on, and where it is (ACH3-09).
+fn agent_detail(m: &Model, a: &AgentInfo) -> Vec<String> {
+    let mut out = Vec::new();
+    match &a.error {
+        Some(e) => out.push(format!("✗ {}", escape(e))),
+        None => out.push(escape(&a.description)),
+    }
+    out.push(String::new());
+    out.push(format!(
+        "{}  {}",
+        pad("model", 6),
+        match &a.model {
+            Some(model) => escape(model),
+            None if a.error.is_some() => "?".into(),
+            None => "session model".into(),
+        }
+    ));
+    if let Some(e) = &a.effort {
+        let note = if crate::convert::codex_effort(Some(e)).is_none() {
+            " (not carried to Codex)"
+        } else {
+            ""
+        };
+        out.push(format!("{}  {}{note}", pad("effort", 6), escape(e)));
+    }
+    out.push(format!("{}  {}", pad("source", 6), escape(&a.source)));
+    let Some(s) = m.snapshot.ready() else {
+        return out;
+    };
+    let profiles = agent_profiles(s);
+    let name_w = profiles
+        .iter()
+        .map(|p| width(&escape(&p.name)))
+        .max()
+        .unwrap_or(0);
+    out.push(String::new());
+    for p in profiles {
+        let (word, tone) = agent_cell(p, a);
+        let mark = tone.map_or("·", symbol);
+        let item = p
+            .items
+            .iter()
+            .find(|i| i.kind == "agent" && i.name == a.name);
+        let line = match item {
+            Some(i) if p.usable && !a.excluded_from.contains(&p.name) => {
+                let mut line = format!(
+                    "{mark} {}  {}  {}",
+                    pad(&escape(&p.name), name_w),
+                    pad(&i.state, CELL_W),
+                    escape(&i.address)
+                );
+                if let Some(h) = &i.hint {
+                    line.push_str(&format!("  → {}", escape(h)));
+                }
+                line
+            }
+            _ if !p.usable => format!(
+                "{mark} {}  {}",
+                pad(&escape(&p.name), name_w),
+                p.problem.as_ref().map_or("unusable", |(s, _)| s.as_str())
+            ),
+            _ if word == "excluded" => {
+                format!("{mark} {}  excluded", pad(&escape(&p.name), name_w))
+            }
+            _ => format!("{mark} {}  not there", pad(&escape(&p.name), name_w)),
+        };
+        out.push(line.trim_end().to_string());
+    }
+    out
+}
+
 // ── Review (AC8-18 – 21) ────────────────────────────────────────────────────────────────────
 
 fn focused_held(m: &Model) -> Option<&crate::core::quarantine::HeldSummary> {
@@ -1283,7 +1561,7 @@ pub fn results(m: &Model) -> (std::rc::Rc<Vec<crate::search::Plugin>>, usize) {
     let Some(c) = m.catalog.ready() else {
         return (std::rc::Rc::new(Vec::new()), 0);
     };
-    let query = m.filters[4].text.clone();
+    let query = m.filters[Tab::Discover.index()].text.clone();
     if let Some(hit) = m.discover_cache.borrow().as_ref()
         && hit.query == query
         && hit.catalog == m.catalog_loads
@@ -1292,7 +1570,7 @@ pub fn results(m: &Model) -> (std::rc::Rc<Vec<crate::search::Plugin>>, usize) {
         return (hit.results.clone(), n);
     }
     let q = crate::search::Query {
-        terms: m.filters[4]
+        terms: m.filters[Tab::Discover.index()]
             .text
             .split_whitespace()
             .map(String::from)
@@ -1323,7 +1601,7 @@ fn developer_results(m: &Model) -> Vec<crate::search::Developer> {
     let Some(c) = m.catalog.ready() else {
         return Vec::new();
     };
-    let q = m.filters[4].text.trim().to_lowercase();
+    let q = m.filters[Tab::Discover.index()].text.trim().to_lowercase();
     crate::core::discover::developers(c)
         .into_iter()
         .filter(|d| q.is_empty() || d.name.to_lowercase().contains(&q))
@@ -1338,7 +1616,7 @@ fn marketplace_results(m: &Model) -> Vec<crate::catalog::Marketplace> {
     let Some(list) = m.marketplaces.ready() else {
         return Vec::new();
     };
-    let q = m.filters[4].text.trim().to_lowercase();
+    let q = m.filters[Tab::Discover.index()].text.trim().to_lowercase();
     list.iter()
         .filter(|mk| {
             q.is_empty()
@@ -1359,7 +1637,7 @@ fn connector_results(m: &Model) -> Vec<crate::search::Plugin> {
         return Vec::new();
     };
     let q = crate::search::Query {
-        terms: m.filters[4]
+        terms: m.filters[Tab::Discover.index()]
             .text
             .split_whitespace()
             .map(String::from)

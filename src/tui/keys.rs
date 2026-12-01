@@ -168,6 +168,8 @@ pub const KEYMAP: &[Binding] = &[
     b("f", K::Char('f'), S::Tab(Tab::Items), A::Refresh, "refresh", true),
     b("/", K::Char('/'), S::Tab(Tab::Items), A::Filter, "filter", true),
     b("n", K::Char('n'), S::Tab(Tab::Items), A::NewItem, "add", true),
+    b("⏎", K::Enter, S::Tab(Tab::Agents), A::Open, "open", true),
+    b("/", K::Char('/'), S::Tab(Tab::Agents), A::Filter, "filter", true),
     b("a", K::Char('a'), S::Tab(Tab::Review), A::Approve, "approve", true),
     b("x", K::Char('x'), S::Tab(Tab::Review), A::Reject, "reject", true),
     b("u", K::Char('u'), S::Tab(Tab::Review), A::Update, "check updates", true),
@@ -213,13 +215,21 @@ pub const KEYMAP: &[Binding] = &[
         "4",
         K::Char('4'),
         S::Global,
-        A::GoTab(Tab::Review),
-        "Review",
+        A::GoTab(Tab::Agents),
+        "Agents",
         false,
     ),
     b(
         "5",
         K::Char('5'),
+        S::Global,
+        A::GoTab(Tab::Review),
+        "Review",
+        false,
+    ),
+    b(
+        "6",
+        K::Char('6'),
         S::Global,
         A::GoTab(Tab::Discover),
         "Discover",
@@ -291,8 +301,8 @@ pub fn help(scopes: &[Scope]) -> Vec<(String, &'static str)> {
     for scope in scopes {
         for b in KEYMAP.iter().filter(|b| b.scope == *scope) {
             if let Action::GoTab(_) = b.action {
-                if !out.iter().any(|(k, _)| k == "1–5") {
-                    out.push(("1–5".into(), "go to a tab"));
+                if !out.iter().any(|(k, _)| k == "1–6") {
+                    out.push(("1–6".into(), "go to a tab"));
                 }
                 continue;
             }

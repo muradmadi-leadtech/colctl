@@ -31,6 +31,7 @@ Nothing is ever written from the saved status: a key that writes acts on what's 
 | **Overview** | `colctl status`'s verdict; a menu (sync every profile, check for updates, review what's held, find a plugin, look through every item, all actions); one line per profile with what it has; and **Needs you**: each problem with its fix | ⏎ runs the focused menu entry or fix (a review opens it; sync and update ask first; anything else says which command to run); `s` sync, `u` check for updates |
 | **Profiles** | Every profile with its path and what it has | ⏎ lists a profile's items, like `status --harness <name> --all`; `s` syncs only that profile; `a` lists what `colctl adopt <profile>` would take, all ticked (space unticks, ⏎ asks, then adopts the ticked ones); `/` filters |
 | **Items** | Every instructions file, skill, agent, plugin and source plugin once, with its state in each profile (numbered columns; the legend is above) | ⏎ shows each profile's state, where the item lives there, and its fix; `x` removes it everywhere (`colctl rm`, after asking); `c` on a source converts it for Codex after showing what the package would carry, or undoes a conversion; `f` on a taken-over skill or agent holds what changed where it came from (`colctl refresh`); `/` filters |
+| **Agents** | Every agent in `~/.colctl/agents`, by name, with the model it runs on (`session model` when it names none or a Claude alias such as `opus`, `?` when its file can't be read) and its effort, then one numbered column per Claude and Codex profile: `✓`, `excluded` when that profile's `exclude` lists it, the state word (`missing`, `edited`, …) when it needs you, or `—` for a profile whose folder is missing. Columns that don't fit are counted as `+N more` | ⏎ shows the description, model, effort (`not carried to Codex` for an effort Codex can't take), the source file, and each profile's state and where the agent lives there (`agents/<name>.md` in Claude, `agents/<name>.toml` in Codex); `/` filters |
 | **Review** | What's held for review, as `colctl review` lists it; the count is on the tab | ⏎ shows a held version at a glance: what changed, the recommendation, anything suspicious, what runs code; `d` shows everything `colctl review <name>` prints, diff included; `a` approve, `x` reject, `A` approve all, `u` check for updates |
 | **Discover** | Every plugin every catalog knows, ranked as `colctl search` ranks them. Ctrl-V switches to **Developers** (`colctl developers`), **Marketplaces** (`colctl marketplace list`) and **Connectors** (`colctl connectors`), then back | In Developers ⏎ lists a developer's plugins; in Marketplaces ⏎ asks to refresh them (`colctl marketplace refresh`); type to search (every key but `?` goes to the search; Ctrl-C quits); ⏎ shows what `colctl show <id>` prints, and `a` there adds it as its add command says; Esc clears the search |
 
@@ -41,7 +42,7 @@ held.
 
 | Key | Where | Does |
 |---|---|---|
-| → ←, Tab, ⇧Tab, 1–5 | everywhere (digits and letters search in Discover) | next, previous, go to a tab |
+| → ←, Tab, ⇧Tab, 1–6 | everywhere (digits and letters search in Discover) | next, previous, go to a tab |
 | ↑ ↓, k j | lists, details | move |
 | PgUp PgDn, g G, Home End | lists, details | page, top, bottom |
 | ⏎ | lists | open, or run the focused fix |

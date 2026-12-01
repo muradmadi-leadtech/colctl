@@ -281,8 +281,9 @@ fn ac8_09_tabs_by_key() {
         ('1', Tab::Overview),
         ('2', Tab::Profiles),
         ('3', Tab::Items),
-        ('4', Tab::Review),
-        ('5', Tab::Discover),
+        ('4', Tab::Agents),
+        ('5', Tab::Review),
+        ('6', Tab::Discover),
     ] {
         ch(&mut m, c);
         assert_eq!(m.tab, t);
@@ -295,7 +296,7 @@ fn ac8_09_the_tab_bar_and_key_bar() {
     let s = screen(&m);
     let first = s.lines().next().unwrap();
     assert!(
-        first.starts_with(" Overview  Profiles  Items  Review  Discover"),
+        first.starts_with(" Overview  Profiles  Items  Agents  Review  Discover"),
         "{s}"
     );
     assert!(first.ends_with(&format!("colctl {}", env!("CARGO_PKG_VERSION"))));
@@ -2980,7 +2981,11 @@ fn ach3_06_the_agents_tab_sits_between_items_and_review() {
     assert_eq!(m.tab, Tab::Review);
     ch(&mut m, '6');
     assert_eq!(m.tab, Tab::Discover);
-    ch(&mut m, '3');
+    // In Discover digits search, so step back with the arrows: Review, Agents, Items.
+    for t in [Tab::Review, Tab::Agents, Tab::Items] {
+        press(&mut m, KeyCode::BackTab);
+        assert_eq!(m.tab, t);
+    }
     press(&mut m, KeyCode::Tab);
     assert_eq!(m.tab, Tab::Agents);
     ch(&mut m, '1');
@@ -3113,7 +3118,7 @@ fn ech3_13_an_agent_that_cannot_be_read_is_still_listed() {
 #[test]
 fn ech3_14_columns_that_do_not_fit_are_counted() {
     let env = agents_fixture();
-    let m = agents_tab(&env, 50, 24);
+    let m = agents_tab(&env, 60, 24);
     let s = screen(&m);
     assert!(s.contains("+"), "{s}");
     assert!(s.contains("more"), "{s}");

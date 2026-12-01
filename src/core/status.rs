@@ -189,7 +189,7 @@ pub fn snapshot(ctx: &Ctx, filter: Option<&str>) -> Result<Snapshot, CliError> {
         .collect();
     let taken_over = ws.state.origins.keys().cloned().collect();
     let snap = Snapshot {
-        agents: Vec::new(),
+        agents: agent_infos(ctx, &ws),
         converted,
         taken_over,
         verdict,
@@ -210,6 +210,52 @@ pub fn snapshot(ctx: &Ctx, filter: Option<&str>) -> Result<Snapshot, CliError> {
         }),
     };
     Ok(snap)
+}
+
+/// Every agent in the source, read from its file, with the profiles that exclude it (ACH3-07).
+fn agent_infos(ctx: &Ctx, ws: &Workspace) -> Vec<AgentInfo> {
+    ws.source
+        .agents
+        .iter()
+        .map(|name| {
+            let path = ctx.source.join("agents").join(format!("{name}.md"));
+            let parsed = std::fs::read_to_string(&path)
+                .map_err(|e| format!("reading it: {e}"))
+                .and_then(|md| crate::convert::parse_agent(&md, name));
+            let excluded_from = ws
+                .config
+                .harnesses
+                .iter()
+                .filter(|h| match h.kind {
+                    Kind::Claude => h.excludes(&format!("agents/{name}.md")),
+                    Kind::Codex => h.excludes(&format!("agents/{name}.toml")),
+                    Kind::Agents => false,
+                })
+                .map(|h| h.name.clone())
+                .collect();
+            let source = ctx.tilde(&path);
+            match parsed {
+                Ok(a) => AgentInfo {
+                    name: name.clone(),
+                    description: a.description,
+                    model: a.model,
+                    effort: a.effort,
+                    source,
+                    error: None,
+                    excluded_from,
+                },
+                Err(e) => AgentInfo {
+                    name: name.clone(),
+                    description: String::new(),
+                    model: None,
+                    effort: None,
+                    source,
+                    error: Some(e),
+                    excluded_from,
+                },
+            }
+        })
+        .collect()
 }
 
 /// Where the last full snapshot is kept, for the TUI to open on.

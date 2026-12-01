@@ -1,0 +1,28 @@
+---
+source: tests/tui.rs
+expression: mask(&s)
+---
+ Overview  Profiles  Items  Agents  Review  Discover               colctl [VERSION]
+────────────────────────────────────────────────────────────────────────────────
+ 2 agents across 3 profiles
+ 1 claude · 2 kilo-claude · 3 codex
+
+   name    model                       effort  1         2         3
+ › helper  session model                       ✓         ✓         ✓
+   worker  minimax/minimax-m3.1-flash  max     excluded  ✓         ✓
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ⏎ open · / filter · r reload · : all actions · ? keys · q quit

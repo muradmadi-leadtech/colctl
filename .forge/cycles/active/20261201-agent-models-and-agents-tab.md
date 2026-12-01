@@ -36,16 +36,18 @@ Specs: `docs/agent-models-and-agents-tab/` (acceptance-criteria.md ACH3-01..12, 
 **Purpose**: Implement the change following TDD.
 
 ### Process
-- [ ] RED: Write failing tests
-- [ ] GREEN: Minimal code to pass
-- [ ] REFACTOR: Improve while green
-- [ ] Code review: Linter and type checks pass
-- [ ] Code review: TDD compliance verified
-- [ ] Code review: Acceptance criteria alignment checked
+- [x] RED: Write failing tests
+- [x] GREEN: Minimal code to pass
+- [x] REFACTOR: Improve while green
+- [x] Code review: Linter and type checks pass
+- [x] Code review: TDD compliance verified
+- [x] Code review: Acceptance criteria alignment checked
 
 ### Implementation Notes
 
-<!-- Document implementation progress here -->
+- #155 `fix(convert)`: RED then GREEN; model + effort carried to Codex (ACH3-01..05). Released as 2.7.2 once its release PR merges.
+- #157 `feat(tui)`: Agents tab (ACH3-06..12). Tab keys shift: Agents 4, Review 5, Discover 6.
+- Spec adjustments during Generate: ECH3-07 (no per-agent sync notes; the detail pane says it instead), ECH3-14 (min window 60), ECH3-15 (agents carried in the snapshot).
 
 ---
 

@@ -453,7 +453,7 @@ fn ac8_31_docs_cover_the_tui() {
             "pgdn" => "PgDn",
             "home" => "Home",
             "end" => "End",
-            "1" | "2" | "3" | "4" | "5" => "1–5",
+            "1" | "2" | "3" | "4" | "5" | "6" => "1–6",
             k => k,
         };
         assert!(tui.contains(key), "reference/tui.md lacks the key {key}");
