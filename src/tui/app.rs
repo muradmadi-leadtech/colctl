@@ -16,6 +16,7 @@ pub enum Tab {
     Overview,
     Profiles,
     Items,
+    Agents,
     Review,
     Discover,
 }
@@ -34,6 +35,7 @@ impl Tab {
             Tab::Overview => "Overview",
             Tab::Profiles => "Profiles",
             Tab::Items => "Items",
+            Tab::Agents => "Agents",
             Tab::Review => "Review",
             Tab::Discover => "Discover",
         }

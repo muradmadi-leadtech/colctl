@@ -18,6 +18,7 @@ pub fn body(m: &Model, t: Theme) -> Body {
         Tab::Overview => overview(m, t),
         Tab::Profiles => profiles(m, t),
         Tab::Items => items(m, t),
+        Tab::Agents => Body::default(),
         Tab::Review => review(m, t),
         Tab::Discover => discover(m, t),
     }

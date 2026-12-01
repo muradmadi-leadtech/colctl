@@ -43,6 +43,22 @@ pub struct ItemRow {
     pub address: String,
 }
 
+/// One agent in `~/.colctl/agents`, as the Agents tab shows it (ACH3-07).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AgentInfo {
+    pub name: String,
+    pub description: String,
+    /// The model id, or `None` for the session's model (no model, or a Claude alias).
+    pub model: Option<String>,
+    pub effort: Option<String>,
+    /// Where its file is, with `~`.
+    pub source: String,
+    /// Why it can't be read, if it can't (ECH3-13).
+    pub error: Option<String>,
+    /// The profiles whose `exclude` lists it, in config order.
+    pub excluded_from: Vec<String>,
+}
+
 /// One registered profile.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Profile {
@@ -101,6 +117,9 @@ pub struct Snapshot {
     /// refreshes (AC9-19).
     #[serde(default)]
     pub taken_over: Vec<String>,
+    /// Every agent in `~/.colctl/agents`, by name (ACH3-07).
+    #[serde(default)]
+    pub agents: Vec<AgentInfo>,
     /// What it was built from, for `status --json` (byte-identical to 2.3). `None` for a saved
     /// status read back (AC9-11): only fresh snapshots are printed.
     #[serde(skip)]
@@ -170,6 +189,7 @@ pub fn snapshot(ctx: &Ctx, filter: Option<&str>) -> Result<Snapshot, CliError> {
         .collect();
     let taken_over = ws.state.origins.keys().cloned().collect();
     let snap = Snapshot {
+        agents: Vec::new(),
         converted,
         taken_over,
         verdict,

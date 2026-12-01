@@ -302,7 +302,7 @@ fn ac8_09_the_tab_bar_and_key_bar() {
     let keys = s.lines().last().unwrap();
     assert!(keys.contains("s sync"), "{s}");
     assert!(keys.ends_with("? keys · q quit"), "{s}");
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     let keys = screen(&m).lines().last().unwrap().to_string();
     assert!(
         keys.starts_with(" a approve · x reject · u check updates"),
@@ -1016,7 +1016,7 @@ fn ac8_17_filter_and_open_an_item() {
 fn ac8_18_the_queue() {
     let env = held_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     let s = screen(&m);
     assert!(s.contains("! 1 held for review"), "{s}");
     let row = view::rows(&m)[0].to_string();
@@ -1029,13 +1029,13 @@ fn ac8_18_the_queue() {
         "review_80x24",
         mask(&{
             let mut small = opened(&env, 80, 24);
-            ch(&mut small, '4');
+            ch(&mut small, '5');
             screen(&small)
         })
     );
     let env = in_sync_fixture();
     let mut m = opened(&env, 80, 24);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     let s = screen(&m);
     assert!(
         s.contains("Nothing held for review. u checks for updates"),
@@ -1048,7 +1048,7 @@ fn ac8_18_the_queue() {
 fn ac8_19_ac8_36_a_held_version_at_a_glance_then_in_full() {
     let env = held_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     // ⏎ opens the summary at once; d asks for the full review.
     assert!(press(&mut m, KeyCode::Enter).is_empty());
     let s = screen(&m);
@@ -1086,7 +1086,7 @@ fn ac8_19_ac8_36_a_held_version_at_a_glance_then_in_full() {
 fn ac8_20_approve_from_the_detail() {
     let env = held_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     let cmds = press(&mut m, KeyCode::Enter);
     drive(&env, &mut m, cmds);
     ch(&mut m, 'a');
@@ -1109,7 +1109,7 @@ fn ac8_20_approve_from_the_detail() {
 fn ac8_20_reject_from_the_list_and_no_changes_nothing() {
     let env = held_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     ch(&mut m, 'x');
     assert!(screen(&m).contains("Reject superpowers"));
     ch(&mut m, 'n');
@@ -1125,7 +1125,7 @@ fn ac8_20_reject_from_the_list_and_no_changes_nothing() {
 fn ac8_20_approve_all_lists_what_it_installs() {
     let env = held_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     ch(&mut m, 'A');
     let s = screen(&m);
     assert!(
@@ -1147,7 +1147,7 @@ fn ac8_21_check_for_updates() {
     env.ok(&["add", "source", &url]);
     env.upstream_commit(&repo, "v2");
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     ch(&mut m, 'u');
     assert!(screen(&m).contains("Check for updates"));
     let cmds = ch(&mut m, 'y');
@@ -1161,7 +1161,7 @@ fn ac8_21_check_for_updates() {
 fn ec8_18_approved_elsewhere_meanwhile() {
     let env = held_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     env.ok(&["reject", "superpowers"]);
     ch(&mut m, 'a');
     let cmds = ch(&mut m, 'y');
@@ -1204,7 +1204,7 @@ fn catalog_fixture() -> Env {
 #[test]
 fn ac8_08_discover_says_it_is_loading() {
     let mut m = model(80, 24);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     assert!(screen(&m).contains("Loading catalogs…"));
 }
 
@@ -1212,14 +1212,14 @@ fn ac8_08_discover_says_it_is_loading() {
 fn ac8_22_ec8_05_search_as_you_type() {
     let env = catalog_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     let s = screen(&m);
     assert!(s.contains("3 of 3 plugins · 1 catalog"), "{s}");
     insta::assert_snapshot!(
         "discover_80x24",
         mask(&{
             let mut small = opened(&env, 80, 24);
-            ch(&mut small, '5');
+            ch(&mut small, '6');
             screen(&small)
         })
     );
@@ -1260,7 +1260,7 @@ fn ac8_22_ec8_05_search_as_you_type() {
 fn ec8_26_spaces_list_everything() {
     let env = catalog_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     ch(&mut m, ' ');
     assert_eq!(m.list_len(), 3);
 }
@@ -1269,7 +1269,7 @@ fn ec8_26_spaces_list_everything() {
 fn ac8_23_show_and_add() {
     let env = catalog_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     m.cursor_mut().selected = row_of(&m, "local");
     let cmds = press(&mut m, KeyCode::Enter);
     assert_eq!(cmds, [Cmd::Load(Load::Show("local@official".into()))]);
@@ -1299,7 +1299,7 @@ fn ac8_23_show_and_add() {
 fn ac8_23_what_cannot_be_added_says_why() {
     let env = catalog_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     if let app::Data::Ready(c) = &mut m.catalog {
         for p in &mut c.plugins {
             p.add = "already source plugin tool".into();
@@ -1324,7 +1324,7 @@ fn ec8_04_no_catalogs() {
     env.native();
     env.ok(&["init"]);
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     let s = screen(&m);
     assert!(s.contains("! No catalogs found"), "{s}");
 }
@@ -1450,7 +1450,7 @@ fn ac8_24_a_key_finishes_effects() {
     let mut m = moving(true);
     let mut fx = Fx::new(&m);
     fx.observe(&m);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     fx.observe(&m);
     assert!(fx.running());
     fx.finish();
@@ -1601,7 +1601,7 @@ fn update_fixture() -> Env {
 fn ac8_30_update_matches_the_cli() {
     let (tui, cli) = (update_fixture(), update_fixture());
     let mut m = opened(&tui, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     ch(&mut m, 'u');
     confirm(&tui, &mut m);
     cli.ok(&["update"]);
@@ -1612,7 +1612,7 @@ fn ac8_30_update_matches_the_cli() {
 fn ac8_30_approve_matches_the_cli() {
     let (tui, cli) = (held_fixture(), held_fixture());
     let mut m = opened(&tui, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     ch(&mut m, 'a');
     confirm(&tui, &mut m);
     cli.ok(&["approve", "superpowers"]);
@@ -1623,7 +1623,7 @@ fn ac8_30_approve_matches_the_cli() {
 fn ac8_30_approve_all_matches_the_cli() {
     let (tui, cli) = (held_fixture(), held_fixture());
     let mut m = opened(&tui, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     ch(&mut m, 'A');
     confirm(&tui, &mut m);
     cli.ok(&["approve", "--all"]);
@@ -1634,7 +1634,7 @@ fn ac8_30_approve_all_matches_the_cli() {
 fn ac8_30_reject_matches_the_cli() {
     let (tui, cli) = (held_fixture(), held_fixture());
     let mut m = opened(&tui, 100, 30);
-    ch(&mut m, '4');
+    ch(&mut m, '5');
     ch(&mut m, 'x');
     confirm(&tui, &mut m);
     cli.ok(&["reject", "superpowers"]);
@@ -1701,7 +1701,7 @@ fn local_catalog_fixture() -> Env {
 fn ac8_30_add_matches_the_cli() {
     let (tui, cli) = (local_catalog_fixture(), local_catalog_fixture());
     let mut m = opened(&tui, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     m.cursor_mut().selected = row_of(&m, "helper");
     let cmds = press(&mut m, KeyCode::Enter);
     drive(&tui, &mut m, cmds);
@@ -1806,7 +1806,7 @@ fn ec8_06_a_thousand_plugins() {
         .unwrap();
     });
     let mut m = opened(&env, 120, 40);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     assert_eq!(m.list_len(), 1000);
     press(&mut m, KeyCode::End);
     let started = Instant::now();
@@ -1840,7 +1840,7 @@ fn ec8_07_wide_characters_stay_aligned() {
     )
     .unwrap();
     let mut m = opened(&env, 80, 24);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     let rows = view::rows(&m);
     let col = |needle: &str| {
         let line = rows
@@ -1935,7 +1935,7 @@ fn ec8_14_a_catalog_that_fails_is_named() {
     )
     .unwrap();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     let s = screen(&m);
     let (_, _, err) = env.code(&["search"]);
     let warned = err.lines().any(|l| l.contains("warning"));
@@ -2100,7 +2100,7 @@ fn thousand() -> Env {
 fn ac8_34_the_wheel_scrolls_the_view() {
     let env = thousand();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     update(&mut m, Msg::Scroll(3));
     assert_eq!(m.cursor().offset, 3);
     assert_eq!(m.cursor().selected, 3, "the selection stays on screen");
@@ -2152,7 +2152,7 @@ fn ec8_27_a_trackpad_flick_is_three_rows() {
 fn ac8_35_discover_searches_as_you_type() {
     let env = catalog_fixture();
     let mut m = opened(&env, 100, 30);
-    ch(&mut m, '5');
+    ch(&mut m, '6');
     for c in "tl".chars() {
         ch(&mut m, c);
     }
@@ -2486,7 +2486,7 @@ mod rest {
     fn ac9_21_discover_cycles_its_views() {
         let env = local_catalog_fixture();
         let mut m = opened(&env, 110, 32);
-        ch(&mut m, '5');
+        ch(&mut m, '6');
         assert_eq!(m.discover_view, DiscoverView::Plugins);
         let cmds = ctrl(&mut m, 'v');
         drive(&env, &mut m, cmds);
@@ -2520,7 +2520,7 @@ mod rest {
     fn ac9_21_a_connector_opens_from_what_connectors_found() {
         let env = local_catalog_fixture();
         let mut m = opened(&env, 110, 32);
-        ch(&mut m, '5');
+        ch(&mut m, '6');
         let mut conn = m.catalog.ready().unwrap().plugins[0].clone();
         conn.name = "gmail".into();
         conn.ids = vec!["gmail@openai-curated-remote".into()];
@@ -2543,7 +2543,7 @@ mod rest {
     fn ac9_21_typing_filters_the_view_showing() {
         let env = local_catalog_fixture();
         let mut m = opened(&env, 110, 32);
-        ch(&mut m, '5');
+        ch(&mut m, '6');
         ctrl(&mut m, 'v');
         let cmds = ctrl(&mut m, 'v');
         drive(&env, &mut m, cmds);
@@ -2618,7 +2618,7 @@ mod rest {
         env.native();
         env.ok(&["init"]);
         let mut m = opened(&env, 110, 32);
-        ch(&mut m, '5');
+        ch(&mut m, '6');
         for _ in 0..3 {
             let cmds = ctrl(&mut m, 'v');
             drive(&env, &mut m, cmds);
@@ -2724,7 +2724,7 @@ mod palette {
     fn ac9_23_ctrl_k_opens_it_in_discover_where_colon_searches() {
         let env = held_fixture();
         let mut m = opened(&env, 110, 32);
-        ch(&mut m, '5');
+        ch(&mut m, '6');
         ch(&mut m, ':');
         assert!(m.overlay.is_none(), "':' searches in Discover");
         ctrl(&mut m, 'k');
@@ -2931,4 +2931,207 @@ mod whole_setup {
             m.overlay
         );
     }
+}
+
+// ── Agents (HIL fix cycle 20261201, ACH3-06 – 11, ECH3-07 – 15) ─────────────────────────────
+
+const WORKER: &str = "---\nname: worker\ndescription: Does work\nmodel: minimax/minimax-m3.1-flash\neffort: max\n---\nWork.\n";
+const HELPER: &str = "---\nname: helper\ndescription: Helps\nmodel: opus\n---\nHelp.\n";
+
+/// claude, kilo-claude and codex; `worker` excluded from claude, `helper` everywhere.
+fn agents_fixture() -> Env {
+    let env = Env::new();
+    env.native();
+    env.kilo();
+    env.codex();
+    env.ok(&["init"]);
+    fs::create_dir_all(env.source.join("agents")).unwrap();
+    fs::write(env.source.join("agents/worker.md"), WORKER).unwrap();
+    fs::write(env.source.join("agents/helper.md"), HELPER).unwrap();
+    let config = env.config().replacen(
+        "path = \"~/.claude\"\n",
+        "path = \"~/.claude\"\nexclude = [\"agents/worker.md\"]\n",
+        1,
+    );
+    env.write_config(&config);
+    env.ok(&["sync"]);
+    env
+}
+
+fn agents_tab(env: &Env, w: u16, h: u16) -> Model {
+    let mut m = opened(env, w, h);
+    ch(&mut m, '4');
+    m
+}
+
+#[test]
+fn ach3_06_the_agents_tab_sits_between_items_and_review() {
+    let env = agents_fixture();
+    let mut m = agents_tab(&env, 100, 30);
+    assert_eq!(m.tab, Tab::Agents);
+    let s = screen(&m);
+    let bar = s.lines().find(|l| l.contains("Overview")).unwrap();
+    let at = |t: &str| bar.find(t).unwrap_or_else(|| panic!("{t} not in {bar:?}"));
+    assert!(
+        at("Items") < at("Agents") && at("Agents") < at("Review"),
+        "{bar}"
+    );
+    ch(&mut m, '5');
+    assert_eq!(m.tab, Tab::Review);
+    ch(&mut m, '6');
+    assert_eq!(m.tab, Tab::Discover);
+    ch(&mut m, '3');
+    press(&mut m, KeyCode::Tab);
+    assert_eq!(m.tab, Tab::Agents);
+    ch(&mut m, '1');
+    ch(&mut m, ':');
+    for c in "agents".chars() {
+        ch(&mut m, c);
+    }
+    press(&mut m, KeyCode::Enter);
+    assert_eq!(m.tab, Tab::Agents, "{}", screen(&m));
+}
+
+#[test]
+fn ach3_07_ach3_08_one_row_per_agent_with_its_model_and_profiles() {
+    let env = agents_fixture();
+    fs::remove_file(env.home.join(".claude/agents/helper.md")).unwrap();
+    let m = agents_tab(&env, 120, 30);
+    let s = screen(&m);
+    assert!(s.contains("2 agents"), "{s}");
+    assert!(s.contains("1 claude · 2 kilo-claude · 3 codex"), "{s}");
+    assert!(
+        row_of(&m, "helper") < row_of(&m, "worker"),
+        "sorted by name"
+    );
+    let worker = view::rows(&m)[row_of(&m, "worker")].to_string();
+    assert!(worker.contains("minimax/minimax-m3.1-flash"), "{worker:?}");
+    assert!(worker.contains("max"), "{worker:?}");
+    let cells: Vec<&str> = worker.split_whitespace().rev().take(3).collect();
+    assert_eq!(cells, ["✓", "✓", "excluded"], "{worker:?}");
+    let helper = view::rows(&m)[row_of(&m, "helper")].to_string();
+    assert!(helper.contains("session model"), "{helper:?}");
+    let cells: Vec<&str> = helper.split_whitespace().rev().take(3).collect();
+    assert_eq!(cells, ["✓", "✓", "missing"], "{helper:?}");
+}
+
+#[test]
+fn ach3_09_open_an_agent() {
+    let env = agents_fixture();
+    let mut m = agents_tab(&env, 120, 30);
+    let at = row_of(&m, "worker");
+    for _ in 0..at {
+        press(&mut m, KeyCode::Down);
+    }
+    press(&mut m, KeyCode::Enter);
+    assert!(
+        matches!(&m.overlay, Some(Overlay::Detail { title, .. }) if title == "agent worker"),
+        "{}",
+        screen(&m)
+    );
+    let s = screen(&m);
+    for needle in [
+        "Does work",
+        "model   minimax/minimax-m3.1-flash",
+        "effort  max",
+        "agents/worker.md",
+        "kilo-claude  ok        agents/worker.md",
+        "codex        ok        agents/worker.toml",
+        "claude       excluded",
+    ] {
+        assert!(s.contains(needle), "{needle:?} not in\n{s}");
+    }
+}
+
+#[test]
+fn ach3_10_it_fits_eighty_columns() {
+    let env = agents_fixture();
+    let m = agents_tab(&env, 80, 24);
+    let s = screen(&m);
+    assert!(s.contains("excluded"), "a cell word is never cut:\n{s}");
+    insta::assert_snapshot!("agents_80x24", mask(&s));
+}
+
+#[test]
+fn ach3_11_no_agents_says_how_to_add_one() {
+    let env = Env::new();
+    env.native();
+    env.ok(&["init"]);
+    env.ok(&["sync"]);
+    let s = screen(&agents_tab(&env, 100, 30));
+    assert!(s.contains("No agents yet"), "{s}");
+    assert!(s.contains("colctl add agent"), "{s}");
+}
+
+#[test]
+fn ech3_07_an_effort_codex_cannot_take_is_shown_as_such() {
+    let env = agents_fixture();
+    fs::write(
+        env.source.join("agents/worker.md"),
+        WORKER.replace("effort: max", "effort: turbo"),
+    )
+    .unwrap();
+    env.ok(&["sync"]);
+    let mut m = agents_tab(&env, 120, 30);
+    for _ in 0..row_of(&m, "worker") {
+        press(&mut m, KeyCode::Down);
+    }
+    press(&mut m, KeyCode::Enter);
+    let s = screen(&m);
+    assert!(s.contains("effort  turbo (not carried to Codex)"), "{s}");
+}
+
+#[test]
+fn ech3_11_an_unusable_profile_shows_a_dash() {
+    let env = agents_fixture();
+    let config = env.config();
+    env.write_config(&config.replacen(
+        "\n[marketplaces]",
+        "\n[[harness]]\nname = \"gone\"\nkind = \"claude\"\npath = \"~/nowhere\"\n\n[marketplaces]",
+        1,
+    ));
+    let m = agents_tab(&env, 120, 30);
+    let helper = view::rows(&m)[row_of(&m, "helper")].to_string();
+    assert_eq!(helper.split_whitespace().last(), Some("—"), "{helper:?}");
+}
+
+#[test]
+fn ech3_13_an_agent_that_cannot_be_read_is_still_listed() {
+    let env = agents_fixture();
+    fs::write(env.source.join("agents/broken.md"), "no frontmatter\n").unwrap();
+    let mut m = agents_tab(&env, 120, 30);
+    let row = view::rows(&m)[row_of(&m, "broken")].to_string();
+    assert!(row.contains(" ? "), "{row:?}");
+    for _ in 0..row_of(&m, "broken") {
+        press(&mut m, KeyCode::Down);
+    }
+    press(&mut m, KeyCode::Enter);
+    let s = screen(&m);
+    assert!(s.contains("no frontmatter"), "{s}");
+}
+
+#[test]
+fn ech3_14_columns_that_do_not_fit_are_counted() {
+    let env = agents_fixture();
+    let m = agents_tab(&env, 50, 24);
+    let s = screen(&m);
+    assert!(s.contains("+"), "{s}");
+    assert!(s.contains("more"), "{s}");
+    let worker = view::rows(&m)[row_of(&m, "worker")].to_string();
+    assert!(!worker.contains("exclu…"), "{worker:?}");
+}
+
+#[test]
+fn ech3_15_the_saved_status_carries_the_agents() {
+    let env = agents_fixture();
+    let snap = colctl::core::status::snapshot(&ctx(&env), None).unwrap();
+    let worker = snap.agents.iter().find(|a| a.name == "worker").unwrap();
+    assert_eq!(worker.model.as_deref(), Some("minimax/minimax-m3.1-flash"));
+    assert_eq!(worker.effort.as_deref(), Some("max"));
+    assert_eq!(worker.excluded_from, ["claude"]);
+    let helper = snap.agents.iter().find(|a| a.name == "helper").unwrap();
+    assert_eq!(helper.model, None);
+    let json = serde_json::to_string(&snap).unwrap();
+    let back: colctl::core::status::Snapshot = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.agents, snap.agents);
 }
