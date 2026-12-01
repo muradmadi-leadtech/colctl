@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.8.0](https://github.com/muradmadi-leadtech/colctl/compare/v2.7.1...v2.8.0) (2026-12-01)
+
+
+### Features
+
+* **tui:** an Agents tab with each agent's model and profiles ([#157](https://github.com/muradmadi-leadtech/colctl/issues/157)) ([d4f67eb](https://github.com/muradmadi-leadtech/colctl/commit/d4f67ebb5d29ac0790d2f58440eff61d659e3e71))
+
+
+### Bug Fixes
+
+* **convert:** carry an agent's model and effort to Codex ([#155](https://github.com/muradmadi-leadtech/colctl/issues/155)) ([8215ef8](https://github.com/muradmadi-leadtech/colctl/commit/8215ef891659faea06f2dcf18e2df7d0792cad14))
+
 ## [2.7.1](https://github.com/muradmadi-leadtech/colctl/compare/v2.7.0...v2.7.1) (2026-11-19)
 
 
