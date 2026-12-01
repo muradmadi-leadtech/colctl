@@ -2,7 +2,7 @@
 source: tests/tui.rs
 expression: mask(&screen(&m))
 ---
- Overview !  Profiles  Items  Review !1  Discover
+ Overview !  Profiles  Items  Agents  Review !1  Discover
 ────────────────────────────────────────────────────────────
  ! 2 things need attention
 

@@ -16,15 +16,17 @@ pub enum Tab {
     Overview,
     Profiles,
     Items,
+    Agents,
     Review,
     Discover,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 5] = [
+    pub const ALL: [Tab; 6] = [
         Tab::Overview,
         Tab::Profiles,
         Tab::Items,
+        Tab::Agents,
         Tab::Review,
         Tab::Discover,
     ];
@@ -34,12 +36,13 @@ impl Tab {
             Tab::Overview => "Overview",
             Tab::Profiles => "Profiles",
             Tab::Items => "Items",
+            Tab::Agents => "Agents",
             Tab::Review => "Review",
             Tab::Discover => "Discover",
         }
     }
 
-    fn index(self) -> usize {
+    pub(crate) fn index(self) -> usize {
         Tab::ALL.iter().position(|t| *t == self).unwrap_or(0)
     }
 
@@ -351,8 +354,8 @@ pub struct Model {
     pub discover_view: DiscoverView,
     pub marketplaces: Data<Vec<crate::catalog::Marketplace>>,
     pub connectors: Data<Vec<crate::search::Plugin>>,
-    pub cursors: [Cursor; 5],
-    pub filters: [Input; 5],
+    pub cursors: [Cursor; 6],
+    pub filters: [Input; 6],
     pub overlay: Option<Overlay>,
     pub job: Option<Running>,
     pub toast: Option<Toast>,
@@ -403,7 +406,7 @@ impl Model {
             discover_view: DiscoverView::Plugins,
             marketplaces: Data::Loading,
             connectors: Data::Loading,
-            cursors: [Cursor::default(); 5],
+            cursors: [Cursor::default(); 6],
             filters: Default::default(),
             overlay: None,
             job: None,

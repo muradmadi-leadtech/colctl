@@ -43,6 +43,22 @@ pub struct ItemRow {
     pub address: String,
 }
 
+/// One agent in `~/.colctl/agents`, as the Agents tab shows it (ACH3-07).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AgentInfo {
+    pub name: String,
+    pub description: String,
+    /// The model id, or `None` for the session's model (no model, or a Claude alias).
+    pub model: Option<String>,
+    pub effort: Option<String>,
+    /// Where its file is, with `~`.
+    pub source: String,
+    /// Why it can't be read, if it can't (ECH3-13).
+    pub error: Option<String>,
+    /// The profiles whose `exclude` lists it, in config order.
+    pub excluded_from: Vec<String>,
+}
+
 /// One registered profile.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Profile {
@@ -101,6 +117,9 @@ pub struct Snapshot {
     /// refreshes (AC9-19).
     #[serde(default)]
     pub taken_over: Vec<String>,
+    /// Every agent in `~/.colctl/agents`, by name (ACH3-07).
+    #[serde(default)]
+    pub agents: Vec<AgentInfo>,
     /// What it was built from, for `status --json` (byte-identical to 2.3). `None` for a saved
     /// status read back (AC9-11): only fresh snapshots are printed.
     #[serde(skip)]
@@ -170,6 +189,7 @@ pub fn snapshot(ctx: &Ctx, filter: Option<&str>) -> Result<Snapshot, CliError> {
         .collect();
     let taken_over = ws.state.origins.keys().cloned().collect();
     let snap = Snapshot {
+        agents: agent_infos(ctx, &ws),
         converted,
         taken_over,
         verdict,
@@ -190,6 +210,52 @@ pub fn snapshot(ctx: &Ctx, filter: Option<&str>) -> Result<Snapshot, CliError> {
         }),
     };
     Ok(snap)
+}
+
+/// Every agent in the source, read from its file, with the profiles that exclude it (ACH3-07).
+fn agent_infos(ctx: &Ctx, ws: &Workspace) -> Vec<AgentInfo> {
+    ws.source
+        .agents
+        .iter()
+        .map(|name| {
+            let path = ctx.source.join("agents").join(format!("{name}.md"));
+            let parsed = std::fs::read_to_string(&path)
+                .map_err(|e| format!("reading it: {e}"))
+                .and_then(|md| crate::convert::parse_agent(&md, name));
+            let excluded_from = ws
+                .config
+                .harnesses
+                .iter()
+                .filter(|h| match h.kind {
+                    Kind::Claude => h.excludes(&format!("agents/{name}.md")),
+                    Kind::Codex => h.excludes(&format!("agents/{name}.toml")),
+                    Kind::Agents => false,
+                })
+                .map(|h| h.name.clone())
+                .collect();
+            let source = ctx.tilde(&path);
+            match parsed {
+                Ok(a) => AgentInfo {
+                    name: name.clone(),
+                    description: a.description,
+                    model: a.model,
+                    effort: a.effort,
+                    source,
+                    error: None,
+                    excluded_from,
+                },
+                Err(e) => AgentInfo {
+                    name: name.clone(),
+                    description: String::new(),
+                    model: None,
+                    effort: None,
+                    source,
+                    error: Some(e),
+                    excluded_from,
+                },
+            }
+        })
+        .collect()
 }
 
 /// Where the last full snapshot is kept, for the TUI to open on.
