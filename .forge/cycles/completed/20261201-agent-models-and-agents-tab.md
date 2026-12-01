@@ -63,11 +63,11 @@ Specs: `docs/agent-models-and-agents-tab/` (acceptance-criteria.md ACH3-01..12, 
 - [x] Code review: Security review completed
 - [x] Code review: Integration and interface contracts verified
 - [x] Cycle review summary emitted (docs/<cycle>/cycle-review.md + HTML sibling)
-- [ ] Disposition decision made
+- [x] Disposition decision made
 
 ### Disposition
 
-<!-- Accept / Accept with issues / Revise / Reject -->
+**Accept** (owner, 2026-12-01). Released as v2.8.0; the owner's sync rewrote kilo-codex's `test-writer.toml` with `model = "minimax/minimax-m3.1-flash"`.
 
 ---
 
