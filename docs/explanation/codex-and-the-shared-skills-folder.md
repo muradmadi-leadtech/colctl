@@ -25,8 +25,14 @@ A Claude agent is Markdown with YAML frontmatter; a Codex agent is TOML with `na
 
 - `name` comes from the frontmatter (or the file name), `description` from the frontmatter, and
   `developer_instructions` is the Markdown body.
-- Claude-only keys such as `model`, `tools` and `color` are dropped. Model names differ between the tools, so a
-  generated Codex agent uses Codex's default model.
+- `model` is carried as Codex's `model` when it names a model id, such as `minimax/minimax-m3.1-flash` through a
+  Kilo profile. A Claude alias (`sonnet`, `opus`, `haiku`, `fable`, `inherit`, in any case) means nothing to Codex, so
+  it is dropped and the agent uses the session's model. colctl doesn't check the id: an id the profile's provider
+  doesn't serve fails when the agent starts, which is why agents on gateway models are usually excluded from the
+  plain profiles.
+- `effort` is carried as `model_reasoning_effort` when it is `low`, `medium`, `high`, `xhigh` or `max` (`max` is
+  passed through for gateway models that list it). Any other value is left out.
+- Claude-only keys such as `tools` and `color` are dropped.
 - Each generated file starts with a comment pointing at its source, and colctl records its hash. If you edit the TOML
   by hand, it becomes `edited` and colctl stops rewriting it. If the `.md` changes, sync rewrites the TOML.
 

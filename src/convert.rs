@@ -57,6 +57,14 @@ pub fn parse_agent(markdown: &str, stem: &str) -> Result<Agent, String> {
     let name = text_field("name")?
         .filter(|n| !n.trim().is_empty())
         .unwrap_or_else(|| stem.to_string());
+    let model = text_field("model")?
+        .map(|m| m.trim().to_string())
+        .filter(|m| !m.is_empty() && !is_claude_alias(m));
+    // A non-text effort is not an error: it is simply not carried (ECH3-08).
+    let effort = match map.get(&Yaml::String("effort".into())) {
+        Some(Yaml::String(e)) => Some(e.trim().to_string()).filter(|e| !e.is_empty()),
+        _ => None,
+    };
 
     let rest: Vec<&str> = lines.collect();
     let first = rest.iter().position(|l| !l.trim().is_empty());
@@ -69,14 +77,29 @@ pub fn parse_agent(markdown: &str, stem: &str) -> Result<Agent, String> {
         name,
         description,
         body,
-        model: None,
-        effort: None,
+        model,
+        effort,
     })
 }
 
 /// The Codex `model_reasoning_effort` for a Claude effort level, if Codex has one (ACH3-03).
-pub fn codex_effort(_effort: Option<&str>) -> Option<&'static str> {
-    None
+pub fn codex_effort(effort: Option<&str>) -> Option<&'static str> {
+    match effort? {
+        "low" => Some("low"),
+        "medium" => Some("medium"),
+        "high" => Some("high"),
+        "xhigh" => Some("xhigh"),
+        // The owner's decision (interfaces.md): passed through, for Kilo models that list it.
+        "max" => Some("max"),
+        _ => None,
+    }
+}
+
+/// Claude Code's model aliases, which no other harness resolves (ACH3-02).
+fn is_claude_alias(model: &str) -> bool {
+    ["sonnet", "opus", "haiku", "fable", "inherit"]
+        .iter()
+        .any(|a| a.eq_ignore_ascii_case(model))
 }
 
 /// The Codex TOML for `agent`, with a header pointing at its source (interfaces.md).
@@ -84,6 +107,12 @@ pub fn render_codex(agent: &Agent, source_display: &str, stem: &str) -> String {
     let mut doc = DocumentMut::new();
     doc["name"] = value(agent.name.as_str());
     doc["description"] = value(agent.description.as_str());
+    if let Some(model) = &agent.model {
+        doc["model"] = value(model.as_str());
+    }
+    if let Some(effort) = codex_effort(agent.effort.as_deref()) {
+        doc["model_reasoning_effort"] = value(effort);
+    }
     doc["developer_instructions"] = value(agent.body.as_str());
     format!(
         "# Managed by colctl. Edit {source_display}/agents/{stem}.md instead; this file is regenerated.\n{doc}"
