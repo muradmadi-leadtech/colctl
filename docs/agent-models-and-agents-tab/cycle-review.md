@@ -7,9 +7,9 @@ _HIL cycle after cycle 10 · Evaluate · 2026-12-01_
 | **Cycle** | `20261201-agent-models-and-agents-tab` (FORGE, HIL: Refine → Generate → Evaluate) |
 | **Asked for** | The owner, 2026-12-01: `test-writer` (`model: minimax/minimax-m3.1-flash`) ran on the session's default model in kilo-codex; and the TUI had no place to see which agents there are and in which profiles |
 | **Scope delivered** | ACH3-01 – 12, ECH3-01 – 15, each with a named test (ECH3-10 and ECH3-12 are rendering rules covered by the 80×24 snapshot and the TUI tests) |
-| **Released** | Pending: release-please PR #156 (it will carry both changes as the next minor, 2.8.0) waits for the owner to approve its held workflow runs |
+| **Released** | v2.8.0 (#156) |
 | **PRs** | #155 `fix(convert)` (RED, then GREEN), #157 `feat(tui)` (RED, then GREEN), #156 release |
-| **Disposition** | _Awaiting the owner_ |
+| **Disposition** | **Accept** (owner, 2026-12-01) |
 
 ## What changed
 
