@@ -10,7 +10,7 @@ _IDs are `ECH3-NN`._
 | ECH3-04 | Alias | `model: Sonnet`, `model: OPUS` | An alias, case-insensitive: no `model` key |
 | ECH3-05 | Alias-like | `model: anthropic/claude-sonnet-5.5`, `model: claude-sonnet-5-5` | Not an alias (only the bare words count): carried as is |
 | ECH3-06 | Kilo suffix | `model: deepseek/deepseek-v4.1-flash-1017[1m]` | Carried as is; colctl does not interpret model ids |
-| ECH3-07 | Invalid | `effort:` a word not in the effort table | The agent is still converted, without `model_reasoning_effort`, and sync prints a note naming the word |
+| ECH3-07 | Invalid | `effort:` a word not in the effort table | The agent is still converted, without `model_reasoning_effort`; the Agents tab's detail pane shows the effort with "not carried to Codex" (Generate: sync has no channel for per-agent notes) |
 | ECH3-08 | Invalid | `effort:` not text | As ECH3-07 |
 | ECH3-09 | Escaping | A model id with quotes or backslashes | Written as a valid TOML string (toml_edit escapes it) |
 | ECH3-10 | Excluded everywhere | An agent every Codex/Claude profile excludes | Still listed, every cell `excluded` |

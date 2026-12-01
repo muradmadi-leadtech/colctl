@@ -11,7 +11,7 @@ Codex agents keep the agent's model and effort; a TUI Agents tab shows every age
 
 ---
 
-<!-- FORGE_PHASE:Refine:Active -->
+<!-- FORGE_PHASE:Refine:Complete -->
 ## Phase 1: Refine
 
 **Purpose**: Define exactly what "done" looks like for this change.
@@ -30,7 +30,7 @@ Specs: `docs/agent-models-and-agents-tab/` (acceptance-criteria.md ACH3-01..12, 
 
 ---
 
-<!-- FORGE_PHASE:Generate:Pending -->
+<!-- FORGE_PHASE:Generate:Active -->
 ## Phase 2: Generate
 
 **Purpose**: Implement the change following TDD.

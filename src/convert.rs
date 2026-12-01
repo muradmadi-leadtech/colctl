@@ -10,6 +10,10 @@ pub struct Agent {
     pub name: String,
     pub description: String,
     pub body: String,
+    /// The model to run on, if the frontmatter names one that isn't a Claude alias (ACH3-01/02).
+    pub model: Option<String>,
+    /// The frontmatter's effort, as written (ACH3-03).
+    pub effort: Option<String>,
 }
 
 /// Parses an agent file. `stem` is the file name without `.md`, used when the frontmatter has
@@ -65,7 +69,14 @@ pub fn parse_agent(markdown: &str, stem: &str) -> Result<Agent, String> {
         name,
         description,
         body,
+        model: None,
+        effort: None,
     })
+}
+
+/// The Codex `model_reasoning_effort` for a Claude effort level, if Codex has one (ACH3-03).
+pub fn codex_effort(_effort: Option<&str>) -> Option<&'static str> {
+    None
 }
 
 /// The Codex TOML for `agent`, with a header pointing at its source (interfaces.md).
@@ -227,5 +238,154 @@ mod tests {
         .unwrap();
         assert_eq!(a.description, "d");
         assert_eq!(a.body, "  indented first line\nnext");
+    }
+
+    // ACH3 (HIL fix, docs/agent-models-and-agents-tab): the model and effort reach Codex.
+
+    fn agent_with(front: &str) -> String {
+        format!("---\nname: worker\ndescription: Does work\n{front}---\nDo the work.\n")
+    }
+
+    fn rendered(front: &str) -> String {
+        String::from_utf8(codex_agent(&agent_with(front), "worker", "~/.colctl").unwrap()).unwrap()
+    }
+
+    #[test]
+    fn ach3_01_a_model_id_is_carried_in_order() {
+        let out = rendered("model: minimax/minimax-m3.1-flash\n");
+        let t = parse_toml(&out);
+        assert_eq!(t["model"].as_str(), Some("minimax/minimax-m3.1-flash"));
+        let order: Vec<usize> = [
+            "name =",
+            "description =",
+            "model =",
+            "developer_instructions =",
+        ]
+        .iter()
+        .map(|k| out.find(k).unwrap_or_else(|| panic!("{k} missing:\n{out}")))
+        .collect();
+        assert!(order.windows(2).all(|w| w[0] < w[1]), "{out}");
+    }
+
+    #[test]
+    fn ach3_02_ech3_04_claude_aliases_are_not_carried() {
+        for alias in [
+            "sonnet", "opus", "haiku", "fable", "inherit", "Sonnet", "OPUS", " haiku ",
+        ] {
+            let t = parse_toml(&rendered(&format!("model: \"{alias}\"\n")));
+            assert!(!t.contains_key("model"), "{alias:?} was carried");
+        }
+    }
+
+    #[test]
+    fn ach3_03_effort_is_carried_and_max_passes_through() {
+        for level in ["low", "medium", "high", "xhigh", "max"] {
+            let out = rendered(&format!("model: deepseek/x\neffort: {level}\n"));
+            let t = parse_toml(&out);
+            assert_eq!(t["model_reasoning_effort"].as_str(), Some(level), "{out}");
+            assert!(
+                out.find("model =").unwrap() < out.find("model_reasoning_effort =").unwrap()
+                    && out.find("model_reasoning_effort =").unwrap()
+                        < out.find("developer_instructions =").unwrap(),
+                "{out}"
+            );
+        }
+        let t = parse_toml(&rendered("effort: high\n"));
+        assert_eq!(t["model_reasoning_effort"].as_str(), Some("high"));
+        assert!(!t.contains_key("model"));
+    }
+
+    #[test]
+    fn ach3_04_an_agent_without_model_or_effort_renders_as_before() {
+        let out = rendered("");
+        assert_eq!(
+            out,
+            "# Managed by colctl. Edit ~/.colctl/agents/worker.md instead; this file is regenerated.\n\
+             name = \"worker\"\n\
+             description = \"Does work\"\n\
+             developer_instructions = \"Do the work.\"\n"
+        );
+        assert_eq!(
+            String::from_utf8(codex_agent(REVIEWER, "reviewer", "~/.colctl").unwrap()).unwrap(),
+            String::from_utf8(
+                codex_agent(
+                    &REVIEWER.replace("model: opus\n", ""),
+                    "reviewer",
+                    "~/.colctl"
+                )
+                .unwrap()
+            )
+            .unwrap()
+        );
+    }
+
+    #[test]
+    fn ech3_01_a_model_that_is_not_text_is_an_error() {
+        for front in ["model: [a, b]\n", "model: {a: 1}\n"] {
+            let err = parse_agent(&agent_with(front), "worker").unwrap_err();
+            assert!(err.contains("model must be text"), "{front:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn ech3_02_ech3_03_empty_models_are_dropped_and_others_trimmed() {
+        for front in ["model: \"\"\n", "model: \"   \"\n", "model:\n"] {
+            assert!(
+                !parse_toml(&rendered(front)).contains_key("model"),
+                "{front:?}"
+            );
+        }
+        let t = parse_toml(&rendered("model: \"  qwen/qwen4-max  \"\n"));
+        assert_eq!(t["model"].as_str(), Some("qwen/qwen4-max"));
+    }
+
+    #[test]
+    fn ech3_05_ech3_06_alias_like_and_suffixed_ids_are_carried_as_is() {
+        for id in [
+            "anthropic/claude-sonnet-5.5",
+            "claude-sonnet-5-5",
+            "deepseek/deepseek-v4.1-flash-1017[1m]",
+            "sonnet-ish",
+        ] {
+            let t = parse_toml(&rendered(&format!("model: \"{id}\"\n")));
+            assert_eq!(t["model"].as_str(), Some(id));
+        }
+    }
+
+    #[test]
+    fn ech3_07_ech3_08_unknown_or_non_text_effort_is_left_out() {
+        for front in [
+            "effort: turbo\n",
+            "effort: 3\n",
+            "effort: [high]\n",
+            "effort: \"\"\n",
+        ] {
+            let out = rendered(front);
+            assert!(
+                !parse_toml(&out).contains_key("model_reasoning_effort"),
+                "{front:?}\n{out}"
+            );
+        }
+        let a = parse_agent(&agent_with("effort: turbo\n"), "worker").unwrap();
+        assert_eq!(a.effort.as_deref(), Some("turbo"));
+        assert_eq!(codex_effort(a.effort.as_deref()), None);
+    }
+
+    #[test]
+    fn ech3_09_awkward_model_ids_stay_valid_toml() {
+        let id = "we\"ird\\id 'x'";
+        let front = format!("model: '{}'\n", id.replace('\'', "''"));
+        let t = parse_toml(&rendered(&front));
+        assert_eq!(t["model"].as_str(), Some(id));
+    }
+
+    #[test]
+    fn ach3_07_parse_exposes_model_and_effort() {
+        let a = parse_agent(&agent_with("model: opus\neffort: max\n"), "worker").unwrap();
+        assert_eq!(a.model, None, "an alias means the session's model");
+        assert_eq!(a.effort.as_deref(), Some("max"));
+        let a = parse_agent(&agent_with("model: minimax/m\n"), "worker").unwrap();
+        assert_eq!(a.model.as_deref(), Some("minimax/m"));
+        assert_eq!(a.effort, None);
     }
 }
